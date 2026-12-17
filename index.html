@@ -19,10 +19,10 @@
   --c:#1B7F3B;--c-fg:#FFFFFF;
   --p:#F2B705;--p-fg:#111111;
   --a:#5F6368;--a-fg:#FFFFFF;
-  --key:#D6D8DB;--ink:#111111;--line:#C4C4C4;
+  --key:#D6D8DB;--ink:#111111;--line:#C4C4C4;--hint:#1B7F3B;
   --tile:62px;
 }
-body.cb{--c:#F28C28;--c-fg:#111111;--p:#1D5FD0;--p-fg:#FFFFFF}
+body.cb{--hint:#A35200;--c:#F28C28;--c-fg:#111111;--p:#1D5FD0;--p-fg:#FFFFFF}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#FFFFFF;color:var(--ink)}
 body{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -42,6 +42,7 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
 .row{display:grid;grid-template-columns:repeat(5,var(--tile));gap:8px}
 .t{width:var(--tile);height:var(--tile);border:2px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:calc(var(--tile)*.58);font-weight:700;background:#FFF;color:var(--ink);user-select:none}
 .t.filled{border:3px solid var(--ink)}
+.t.hint{color:var(--hint);border:3px dashed var(--hint);opacity:.85}
 .t.c{background:var(--c);color:var(--c-fg);border:0}
 .t.p{background:var(--p);color:var(--p-fg);border:0}
 .t.a{background:var(--a);color:var(--a-fg);border:0}
@@ -149,6 +150,7 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
     <div class="ex"><div class="mini" id="exC"></div><p><b id="exCName">Green</b> means the letter is in the word and in the right spot.</p></div>
     <div class="ex"><div class="mini" id="exP"></div><p><b id="exPName">Yellow</b> means the letter is in the word but in a different spot.</p></div>
     <div class="ex"><div class="mini" id="exA"></div><p><b>Grey</b> means the letter isn't in the word.</p></div>
+    <div class="ex"><div class="mini" id="exH"></div><p><b>Hints:</b> letters you've already got in the right spot show with a dashed outline in your next row. Type over them as normal. You can turn hints off in Settings.</p></div>
     <p>Tap <b>New word</b> whenever you like. There's no limit on games.</p>
     <button class="big" id="helpGo" data-close>Let's play</button>
   </div>
@@ -161,6 +163,10 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
     <div class="setting">
       <span class="txt" id="cbLabel">Colour-blind colours<span class="sub">Orange and blue instead of green and yellow</span></span>
       <button class="switch" id="cbSwitch" role="switch" aria-checked="false" aria-labelledby="cbLabel"></button>
+    </div>
+    <div class="setting">
+      <span class="txt" id="hintLabel">Letter hints<span class="sub">Show letters you've already got in your next row</span></span>
+      <button class="switch" id="hintSwitch" role="switch" aria-checked="true" aria-labelledby="hintLabel"></button>
     </div>
     <div class="setting">
       <span class="txt">Scores<span class="sub" id="setStats"></span></span>
@@ -184,7 +190,8 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var stats = store.get('stats', {played:0, won:0, streak:0, best:0});
-  var settings = store.get('settings', {cb:false});
+  var settings = store.get('settings', {cb:false, hints:true});
+  if (settings.hints === undefined) settings.hints = true;
   var used = store.get('used', []);
   var game = store.get('game', null);
   var current = '';
@@ -247,12 +254,22 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
     kb.appendChild(kr);
   });
 
-  function paintRow(r, word, states){
+  function paintRow(r, word, states, hints){
     for (var c = 0; c < 5; c++) {
       var t = tiles[r][c], l = word[c] || '';
+      if (!states && !l && hints && hints[c]) { t.textContent = hints[c]; t.className = 't hint'; continue; }
       t.textContent = l;
       t.className = 't' + (states ? ' ' + states[c] : (l ? ' filled' : ''));
     }
+  }
+  function greens(){
+    var g = ['', '', '', '', ''];
+    game.guesses.forEach(function(w){ for (var i = 0; i < 5; i++) if (w[i] === game.answer[i]) g[i] = w[i]; });
+    return g;
+  }
+  function paintCurrent(){
+    if (game.status !== 'playing') return;
+    paintRow(game.guesses.length, current, null, settings.hints ? greens() : null);
   }
   function keyStates(){
     var rank = {c:3,p:2,a:1}, best = {};
@@ -275,7 +292,7 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
   function renderAll(){
     for (var r = 0; r < 6; r++) {
       if (r < game.guesses.length) paintRow(r, game.guesses[r], score(game.guesses[r], game.answer));
-      else if (r === game.guesses.length && game.status === 'playing') paintRow(r, current, null);
+      else if (r === game.guesses.length && game.status === 'playing') paintCurrent();
       else paintRow(r, '', null);
     }
     paintKeys(); paintLabel();
@@ -294,11 +311,11 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
   function press(k){
     if (busy || game.status !== 'playing' || anyOpen()) return;
     var r = game.guesses.length;
-    if (k === 'DEL') { current = current.slice(0, -1); paintRow(r, current, null); return; }
+    if (k === 'DEL') { current = current.slice(0, -1); paintCurrent(); return; }
     if (k === 'ENTER') return submit();
     if (current.length >= 5) return;
     current += k;
-    paintRow(r, current, null);
+    paintCurrent();
     var t = tiles[r][current.length - 1];
     if (!reduce) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
   }
@@ -312,7 +329,7 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
     store.set('game', game);
     var spoken = guess.split('').map(function(l, i){ return l + ' ' + ({c:'right spot', p:'wrong spot', a:'not in word'})[states[i]]; }).join(', ');
     $('live').textContent = spoken;
-    var done = function(){ paintKeys(); paintLabel(); busy = false; if (game.status !== 'playing') finish(); };
+    var done = function(){ paintKeys(); paintLabel(); paintCurrent(); busy = false; if (game.status !== 'playing') finish(); };
     if (reduce) { paintRow(r, guess, states); done(); return; }
     busy = true;
     tiles[r].forEach(function(t, i){
@@ -389,6 +406,8 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
     $('exPName').textContent = settings.cb ? 'Blue' : 'Yellow';
     var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = '#FFFFFF';
   }
+  function applyHints(){ $('hintSwitch').setAttribute('aria-checked', settings.hints ? 'true' : 'false'); }
+  $('hintSwitch').addEventListener('click', function(){ settings.hints = !settings.hints; store.set('settings', settings); applyHints(); paintCurrent(); });
   $('cbSwitch').addEventListener('click', function(){ settings.cb = !settings.cb; store.set('settings', settings); applyCb(); });
   var resetArmed = false, resetTimer;
   $('resetBtn').addEventListener('click', function(){
@@ -408,6 +427,7 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
   miniTiles($('exC'), 'CRANE', ['c','a','a','a','a']);
   miniTiles($('exP'), 'PLANT', ['a','p','a','a','a']);
   miniTiles($('exA'), 'HOUSE', ['a','a','a','a','a']);
+  miniTiles($('exH'), 'C    ', ['hint','','','','']);
 
   document.addEventListener('keydown', function(e){
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -426,7 +446,7 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
   }
   window.addEventListener('resize', fit);
 
-  applyCb();
+  applyCb(); applyHints();
   if (game && game.answer && game.status === 'playing' && game.guesses.length === 0 && bdayKey() && store.get(bdayKey(), 0) < BDAY.length) game = null;
   if (!game || !game.answer) newGame(); else { renderAll(); if (game.status !== 'playing') showEnd(); }
   fit();
