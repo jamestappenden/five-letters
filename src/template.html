@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Five Letters</title>
+<meta name="claude:search" content="A large-print, high-contrast five-letter word guessing game in the style of Wordle, with unlimited games. Players type guesses on a big on-screen keyboard and tiles turn green, yellow or grey. Includes a how-to-play sheet, scores and a colour-blind friendly orange and blue option.">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Five Letters">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(data:font/woff2;base64,__FONT400__) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(data:font/woff2;base64,__FONT700__) format("woff2")}
+:root{
+  --c:#1B7F3B;--c-fg:#FFFFFF;
+  --p:#F2B705;--p-fg:#111111;
+  --a:#5F6368;--a-fg:#FFFFFF;
+  --key:#D6D8DB;--key-fg:#111111;--ink:#111111;--line:#C4C4C4;--hint:#1B7F3B;
+  --bg:#FFFFFF;--surface:#FFFFFF;--muted:#333333;--rule:#E0E0E0;--head:#D0D0D0;--inv:#111111;--inv-fg:#FFFFFF;--scrim:rgba(0,0,0,.5);
+  --tile:62px;
+}
+body.cb{--hint:#A35200;--c:#F28C28;--c-fg:#111111;--p:#1D5FD0;--p-fg:#FFFFFF}
+body.dark{--bg:#121213;--surface:#1E1F21;--ink:#F2F2F2;--muted:#D0D0D0;--line:#5A5C60;--rule:#3A3C40;--head:#3A3C40;--key:#A9ACB1;--a:#3C4043;--inv:#F2F2F2;--inv-fg:#111111;--scrim:rgba(0,0,0,.7);--hint:#5FD37F}
+body.dark.cb{--hint:#FFA54F}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink)}
+body{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font-family:inherit;touch-action:manipulation;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid #1D5FD0;outline-offset:2px}
+.app{height:100vh;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+header{height:64px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:2px solid var(--head)}
+header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
+.icon-btn{width:52px;height:52px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.icon-btn svg{width:30px;height:30px}
+.bar{height:66px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px}
+.glabel{flex-shrink:0;text-align:center;font-size:20px;font-weight:700;color:var(--muted);padding:2px 0 4px}
+.bar .label{font-size:20px;font-weight:700;color:#333}
+.pill{height:52px;padding:0 min(13px,2.6vw);font-size:min(19px,4.7vw)!important;border:2px solid var(--ink);border-radius:26px;background:transparent;font-size:19px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pill:disabled{opacity:.4;cursor:default}
+.pill svg{width:22px;height:22px}
+.board-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 0}
+.board{display:grid;grid-template-rows:repeat(6,var(--tile));gap:8px}
+.row{display:grid;grid-template-columns:repeat(5,var(--tile));gap:8px}
+.t{width:var(--tile);height:var(--tile);border:2px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:calc(var(--tile)*.58);font-weight:700;background:transparent;color:var(--ink);user-select:none}
+.t.filled{border:3px solid var(--ink)}
+.t.hint{color:var(--hint);border:3px dashed var(--hint);opacity:.85}
+.t.c{background:var(--c);color:var(--c-fg);border:0}
+.t.p{background:var(--p);color:var(--p-fg);border:0}
+.t.a{background:var(--a);color:var(--a-fg);border:0}
+.t.pop{animation:pop .12s ease-out}
+.t.flip{animation:flip .5s ease-in-out}
+.row.shake{animation:shake .45s}
+@keyframes pop{from{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+.kb{flex-shrink:0;padding:10px 6px 18px;display:flex;flex-direction:column;gap:8px}
+.kr{display:flex;gap:6px}
+.kr.mid{padding:0 5%}
+.k{flex:1;min-width:0;height:60px;border:0;border-radius:8px;padding:0;font-size:22px;font-weight:700;background:var(--key);color:var(--key-fg);display:flex;align-items:center;justify-content:center}
+.k.wide{flex:1.6;font-size:17px}
+.k.c{background:var(--c);color:var(--c-fg)}
+.k.p{background:var(--p);color:var(--p-fg)}
+.k.a{background:var(--a);color:var(--a-fg)}
+.k:active{filter:brightness(.88)}
+.toast{position:fixed;left:50%;bottom:calc(250px + env(safe-area-inset-bottom));white-space:nowrap;transform:translateX(-50%);background:var(--inv);color:var(--inv-fg);font-size:22px;font-weight:700;padding:14px 24px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.overlay{position:fixed;inset:0;background:var(--scrim);display:none;flex-direction:column;justify-content:flex-end;align-items:center;z-index:20}
+.overlay.open{display:flex}
+.sheet{width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;background:var(--surface);border-radius:24px 24px 0 0;padding:28px 24px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:20px;position:relative}
+.sheet>*{flex-shrink:0}
+.sheet h2{margin:0;font-size:36px;font-weight:700;text-align:center}
+.sheet p{margin:0;font-size:21px;line-height:1.4;text-align:center;color:var(--ink)}
+.close{position:absolute;top:10px;right:10px}
+.mini{display:flex;gap:6px}
+.mini .t{--tile:52px}
+.stats{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:2px solid var(--rule);border-bottom:2px solid var(--rule);padding:6px 0}
+.stat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0}
+.stat b{font-size:34px}
+.stat span{font-size:18px;color:var(--muted)}
+.big{flex-shrink:0;width:100%;height:66px;border:0;border-radius:14px;background:var(--inv);color:var(--inv-fg);font-size:24px;font-weight:700}
+.big.light{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.help{align-items:stretch}
+.help p{text-align:left}
+.help .ex{display:flex;flex-direction:column;gap:8px}
+.help .ex .mini .t{--tile:48px}
+.setting{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:2px solid var(--rule)}
+.setting .txt{font-size:21px;font-weight:700}
+.setting .sub{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+.switch{width:68px;height:40px;flex-shrink:0;border-radius:20px;border:2px solid var(--ink);background:transparent;position:relative;padding:0}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:var(--ink);transition:left .15s}
+.switch[aria-checked="true"]{background:var(--inv)}
+.switch[aria-checked="true"]::after{left:32px;background:var(--inv-fg)}
+.seg{display:flex;border:2px solid var(--ink);border-radius:14px;overflow:hidden;flex-shrink:0}
+.seg button{height:48px;padding:0 16px;border:0;background:transparent;font-size:19px;font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--inv);color:var(--inv-fg)}
+.sheet p.ver{font-size:16px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-height:700px){.k{height:50px}.kb{gap:6px;padding-bottom:12px}.bar{height:60px}.glabel{font-size:18px}}
+@media (prefers-reduced-motion: reduce){.t.pop,.t.flip,.row.shake{animation:none}.toast,.switch::after{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span style="width:52px" aria-hidden="true"></span>
+    <h1>Five Letters</h1>
+    <button class="icon-btn" id="setBtn" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+  <div class="bar">
+    <button class="pill" id="helpBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+      Help
+    </button>
+    <button class="pill" id="hintBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
+      Hint
+    </button>
+    <button class="pill" id="newBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+      New word
+    </button>
+  </div>
+  <div class="glabel" id="guessLabel">Guess 1 of 6</div>
+  <div class="board-wrap" id="boardWrap"><div class="board" id="board" aria-label="Guesses"></div></div>
+  <div class="kb" id="kb" aria-label="Keyboard"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="assertive"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<div class="overlay" id="endSheet" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="sheet">
+    <button class="icon-btn close" id="endClose" aria-label="Close and see the board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="endTitle">Well done!</h2>
+    <p id="endText"></p>
+    <div class="mini" id="endWord"></div>
+    <div class="stats">
+      <div class="stat"><b id="sPlayed">0</b><span>Played</span></div>
+      <div class="stat"><b id="sWon">0</b><span>Won</span></div>
+      <div class="stat"><b id="sStreak">0</b><span>In a row</span></div>
+    </div>
+    <button class="big" id="againBtn">Play again</button>
+  </div>
+</div>
+
+<div class="overlay" id="newSheet" role="dialog" aria-modal="true" aria-labelledby="newTitle">
+  <div class="sheet">
+    <h2 id="newTitle">Start a new word?</h2>
+    <p>You'll leave this word unfinished. It won't count against you.</p>
+    <button class="big" id="newYes">Yes, new word</button>
+    <button class="big light" data-close>Keep playing</button>
+  </div>
+</div>
+
+<div class="overlay" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="sheet help">
+    <button class="icon-btn close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="helpTitle">How to play</h2>
+    <p>Guess the five-letter word in six tries. Type a word and press <b>Enter</b>.</p>
+    <p>After each guess the tiles change colour:</p>
+    <div class="ex"><div class="mini" id="exC"></div><p><b id="exCName">Green</b> means the letter is in the word and in the right spot.</p></div>
+    <div class="ex"><div class="mini" id="exP"></div><p><b id="exPName">Yellow</b> means the letter is in the word but in a different spot.</p></div>
+    <div class="ex"><div class="mini" id="exA"></div><p><b>Grey</b> means the letter isn't in the word.</p></div>
+    <div class="ex"><div class="mini" id="exH"></div><p><b>Hints:</b> letters you've already got in the right spot show with a dashed outline in your next row. Type over them as normal. You can turn hints off in Settings.</p></div>
+    <div class="ex"><div class="mini" id="exR"></div><p><b>Stuck?</b> Tap <b>Hint</b> and one of your <span id="exPName2">yellow</span> letters is placed in its right spot in your next row, with a dashed outline.</p></div>
+    <p>Tap <b>New word</b> whenever you like. There's no limit on games.</p>
+    <button class="big" id="helpGo" data-close>Let's play</button>
+  </div>
+</div>
+
+<div class="overlay" id="setSheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sheet">
+    <button class="icon-btn close" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="setTitle">Settings</h2>
+    <div class="setting">
+      <span class="txt" id="darkLabel">Dark mode<span class="sub">Light letters on a dark screen</span></span>
+      <button class="switch" id="darkSwitch" role="switch" aria-checked="false" aria-labelledby="darkLabel"></button>
+    </div>
+    <div class="setting">
+      <span class="txt">Words<span class="sub">Starts with your next new word</span></span>
+      <div class="seg" role="group" aria-label="Word difficulty"><button id="lvlEasy" aria-pressed="false">Easy</button><button id="lvlNormal" aria-pressed="true">Normal</button></div>
+    </div>
+    <div class="setting">
+      <span class="txt" id="cbLabel">Colour-blind colours<span class="sub">Orange and blue instead of green and yellow</span></span>
+      <button class="switch" id="cbSwitch" role="switch" aria-checked="false" aria-labelledby="cbLabel"></button>
+    </div>
+    <div class="setting">
+      <span class="txt" id="hintLabel">Letter hints<span class="sub">Show letters you've already got in your next row</span></span>
+      <button class="switch" id="hintSwitch" role="switch" aria-checked="true" aria-labelledby="hintLabel"></button>
+    </div>
+    <div class="setting">
+      <span class="txt">Scores<span class="sub" id="setStats"></span></span>
+    </div>
+    <button class="big light" id="resetBtn">Reset scores</button>
+    <button class="big" data-close>Done</button>
+    <p class="ver">Version __VERSION__</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var W = __WORDS__;
+  var ANSWERS = W.answers.map(function(w){return w.toUpperCase();});
+  var EASY = W.easy.map(function(w){return w.toUpperCase();});
+  var VALID = new Set(W.valid.map(function(w){return w.toUpperCase();}));
+  ANSWERS.forEach(function(w){VALID.add(w);});
+
+  var store = {
+    get: function(k, d){ try { var v = localStorage.getItem('fl_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set: function(k, v){ try { localStorage.setItem('fl_' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var stats = store.get('stats', {played:0, won:0, streak:0, best:0});
+  var settings = store.get('settings', {cb:false, hints:true, dark:false, level:'normal'});
+  if (!settings.level) settings.level = 'normal';
+  if (settings.hints === undefined) settings.hints = true;
+  var used = store.get('used', []);
+  var game = store.get('game', null);
+  var current = '';
+  var busy = false;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var board = $('board'), kb = $('kb');
+
+  // Birthday surprise: on 13 February the first two words are AUDIO then STERN
+  var BDAY = ['AUDIO', 'STERN'];
+  function bdayKey(){ var d = new Date(); return (d.getMonth() === 1 && d.getDate() === 13) ? 'bday_' + d.getFullYear() : null; }
+  function bdayWord(){
+    var k = bdayKey(); if (!k) return null;
+    var n = store.get(k, 0); if (n >= BDAY.length) return null;
+    store.set(k, n + 1); return BDAY[n];
+  }
+  function pickAnswer(){
+    var b = bdayWord(); if (b) return b;
+    var usedSet = new Set(used), list = settings.level === 'easy' ? EASY : ANSWERS;
+    var pool = list.filter(function(w){ return !usedSet.has(w); });
+    if (!pool.length) { used = used.filter(function(w){ return list.indexOf(w) < 0; }); pool = list.slice(); }
+    var w = pool[Math.floor(Math.random() * pool.length)];
+    used.push(w); store.set('used', used);
+    return w;
+  }
+  function newGame(){
+    game = {answer: pickAnswer(), guesses: [], status: 'playing', revealed: {}};
+    current = '';
+    store.set('game', game);
+    renderAll();
+  }
+  function score(g, ans){
+    var res = ['a','a','a','a','a'], left = {};
+    for (var i = 0; i < 5; i++) { if (g[i] === ans[i]) res[i] = 'c'; else left[ans[i]] = (left[ans[i]] || 0) + 1; }
+    for (i = 0; i < 5; i++) { if (res[i] !== 'c' && left[g[i]] > 0) { res[i] = 'p'; left[g[i]]--; } }
+    return res;
+  }
+
+  // Build board
+  var tiles = [], rowsEl = [];
+  for (var r = 0; r < 6; r++) {
+    var row = document.createElement('div'); row.className = 'row'; rowsEl.push(row); tiles.push([]);
+    for (var c = 0; c < 5; c++) { var t = document.createElement('div'); t.className = 't'; row.appendChild(t); tiles[r].push(t); }
+    board.appendChild(row);
+  }
+  // Build keyboard
+  var keys = {};
+  [['QWERTYUIOP',''],['ASDFGHJKL','mid'],['ZXCVBNM','']].forEach(function(spec, i){
+    var kr = document.createElement('div'); kr.className = 'kr ' + spec[1];
+    var list = spec[0].split('');
+    if (i === 2) list = ['ENTER'].concat(list, ['DEL']);
+    list.forEach(function(k){
+      var b = document.createElement('button');
+      b.className = 'k' + (k.length > 1 ? ' wide' : '');
+      b.textContent = k === 'ENTER' ? 'Enter' : k === 'DEL' ? 'Delete' : k;
+      if (k === 'DEL') b.setAttribute('aria-label', 'Delete letter');
+      b.addEventListener('click', function(){ press(k); });
+      kr.appendChild(b); keys[k] = b;
+    });
+    kb.appendChild(kr);
+  });
+
+  function paintRow(r, word, states, hints){
+    for (var c = 0; c < 5; c++) {
+      var t = tiles[r][c], l = word[c] || '';
+      if (!states && !l && hints && hints[c]) { t.textContent = hints[c].l; t.className = 't ' + hints[c].cls; continue; }
+      t.textContent = l;
+      t.className = 't' + (states ? ' ' + states[c] : (l ? ' filled' : ''));
+    }
+  }
+  function greens(){
+    var g = ['', '', '', '', ''];
+    game.guesses.forEach(function(w){ for (var i = 0; i < 5; i++) if (w[i] === game.answer[i]) g[i] = w[i]; });
+    return g;
+  }
+  function paintCurrent(){
+    if (game.status !== 'playing') return;
+    var g = greens(), rv = game.revealed || {}, h = [];
+    for (var i = 0; i < 5; i++) {
+      if (rv[i]) h.push({l: rv[i], cls: 'hint'});
+      else if (settings.hints && g[i]) h.push({l: g[i], cls: 'hint'});
+      else h.push(null);
+    }
+    paintRow(game.guesses.length, current, null, h);
+  }
+  function hintSpots(){
+    var g = greens(), rv = game.revealed || {}, present = {};
+    game.guesses.forEach(function(w){
+      var s = score(w, game.answer);
+      for (var i = 0; i < 5; i++) if (s[i] === 'p') present[w[i]] = true;
+    });
+    var spots = [];
+    for (var i = 0; i < 5; i++) {
+      if (present[game.answer[i]] && !g[i] && !rv[i]) spots.push(i);
+    }
+    return spots;
+  }
+  function giveHint(){
+    if (busy || game.status !== 'playing' || anyOpen()) return;
+    var spots = hintSpots();
+    if (!spots.length) {
+      var y = settings.cb ? 'blue' : 'yellow';
+      toast(game.guesses.length ? 'No ' + y + ' letters to place' : 'Make a guess first');
+      return;
+    }
+    var i = spots[Math.floor(Math.random() * spots.length)];
+    game.revealed = game.revealed || {};
+    game.revealed[i] = game.answer[i];
+    store.set('game', game);
+    paintCurrent(); paintKeys();
+    var t = tiles[game.guesses.length][i];
+    if (!reduce && !current[i]) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
+    var spot = ['first', 'second', 'third', 'fourth', 'fifth'][i];
+    toast(game.answer[i] + ' goes in the ' + spot + ' spot');
+  }
+  function keyStates(){
+    var rank = {c:3,p:2,a:1}, best = {};
+    game.guesses.forEach(function(g){
+      var s = score(g, game.answer);
+      for (var i = 0; i < 5; i++) { if (!best[g[i]] || rank[s[i]] > rank[best[g[i]]]) best[g[i]] = s[i]; }
+    });
+    var rv = game.revealed || {};
+    Object.keys(rv).forEach(function(i){ best[rv[i]] = 'c'; });
+    return best;
+  }
+  function paintKeys(){
+    var best = keyStates();
+    Object.keys(keys).forEach(function(k){
+      keys[k].className = 'k' + (k.length > 1 ? ' wide' : '') + (best[k] ? ' ' + best[k] : '');
+    });
+  }
+  function paintLabel(){
+    var n = game.guesses.length;
+    $('hintBtn').disabled = game.status !== 'playing';
+    $('guessLabel').textContent = game.status === 'won' ? 'Solved in ' + n + '!' : game.status === 'lost' ? 'Out of guesses' : 'Guess ' + (n + 1) + ' of 6';
+  }
+  function renderAll(){
+    for (var r = 0; r < 6; r++) {
+      if (r < game.guesses.length) paintRow(r, game.guesses[r], score(game.guesses[r], game.answer));
+      else if (r === game.guesses.length && game.status === 'playing') paintCurrent();
+      else paintRow(r, '', null);
+    }
+    paintKeys(); paintLabel();
+  }
+
+  var toastTimer;
+  function toast(msg){
+    var el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1800);
+  }
+  function shake(){
+    var row = rowsEl[game.guesses.length];
+    row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake');
+  }
+
+  function press(k){
+    if (busy || game.status !== 'playing' || anyOpen()) return;
+    var r = game.guesses.length;
+    if (k === 'DEL') { current = current.slice(0, -1); paintCurrent(); return; }
+    if (k === 'ENTER') return submit();
+    if (current.length >= 5) return;
+    current += k;
+    paintCurrent();
+    var t = tiles[r][current.length - 1];
+    if (!reduce) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
+  }
+  function submit(){
+    if (current.length < 5) { toast('Not enough letters'); shake(); return; }
+    if (!VALID.has(current)) { toast('Not in word list'); shake(); return; }
+    var r = game.guesses.length, guess = current, states = score(guess, game.answer);
+    game.guesses.push(guess); current = '';
+    if (guess === game.answer) game.status = 'won';
+    else if (game.guesses.length === 6) game.status = 'lost';
+    store.set('game', game);
+    var spoken = guess.split('').map(function(l, i){ return l + ' ' + ({c:'right spot', p:'wrong spot', a:'not in word'})[states[i]]; }).join(', ');
+    $('live').textContent = spoken;
+    var done = function(){ paintKeys(); paintLabel(); paintCurrent(); busy = false; if (game.status !== 'playing') finish(); };
+    if (reduce) { paintRow(r, guess, states); done(); return; }
+    busy = true;
+    tiles[r].forEach(function(t, i){
+      setTimeout(function(){
+        t.classList.remove('pop'); t.classList.add('flip');
+        setTimeout(function(){ t.className = 't flip ' + states[i]; }, 250);
+        setTimeout(function(){ t.classList.remove('flip'); }, 520);
+      }, i * 260);
+    });
+    setTimeout(done, 4 * 260 + 560);
+  }
+  function finish(){
+    if (!game.counted) {
+      stats.played++;
+      if (game.status === 'won') { stats.won++; stats.streak++; stats.best = Math.max(stats.best, stats.streak); }
+      else stats.streak = 0;
+      game.counted = true; store.set('stats', stats); store.set('game', game);
+    }
+    setTimeout(showEnd, game.status === 'won' && !reduce ? 500 : 900);
+  }
+  function miniTiles(el, word, cls){
+    el.innerHTML = '';
+    word.split('').forEach(function(l, i){
+      var t = document.createElement('div');
+      t.className = 't ' + (Array.isArray(cls) ? cls[i] : cls);
+      t.textContent = l; el.appendChild(t);
+    });
+  }
+  function showEnd(){
+    var won = game.status === 'won', n = game.guesses.length;
+    $('endTitle').textContent = (won && bdayKey() && BDAY.indexOf(game.answer) > -1) ? 'Happy birthday!' : won ? (n === 1 ? 'Amazing!' : n <= 3 ? 'Brilliant!' : 'Well done!') : 'Good try!';
+    $('endText').textContent = won ? 'You found the word in ' + n + (n === 1 ? ' guess.' : ' guesses.') : 'The word was:';
+    miniTiles($('endWord'), game.answer, 'c');
+    $('sPlayed').textContent = stats.played;
+    $('sWon').textContent = stats.won;
+    $('sStreak').textContent = stats.streak;
+    open('endSheet', 'againBtn');
+  }
+
+  // Sheets
+  var lastFocus = null;
+  function anyOpen(){ return !!document.querySelector('.overlay.open'); }
+  function open(id, focusId){
+    lastFocus = document.activeElement;
+    $(id).classList.add('open');
+    var f = focusId ? $(focusId) : $(id).querySelector('button');
+    if (f) f.focus({preventScroll: true});
+    var sh = $(id).querySelector('.sheet'); if (sh) sh.scrollTop = 0;
+  }
+  function closeAll(){
+    document.querySelectorAll('.overlay.open').forEach(function(o){ o.classList.remove('open'); });
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', closeAll); });
+  document.querySelectorAll('.overlay').forEach(function(o){
+    o.addEventListener('click', function(e){ if (e.target === o) { if (o.id === 'endSheet') closeEnd(); else closeAll(); } });
+  });
+
+  function closeEnd(){ closeAll(); toast('Tap New word to play again'); }
+  $('endClose').addEventListener('click', closeEnd);
+  $('againBtn').addEventListener('click', function(){ closeAll(); newGame(); });
+  $('newBtn').addEventListener('click', function(){
+    if (game.status === 'playing' && game.guesses.length > 0) open('newSheet', 'newYes');
+    else newGame();
+  });
+  $('newYes').addEventListener('click', function(){ closeAll(); newGame(); });
+  $('hintBtn').addEventListener('click', giveHint);
+  $('helpBtn').addEventListener('click', function(){ open('helpSheet', 'helpGo'); });
+  $('setBtn').addEventListener('click', function(){
+    $('setStats').textContent = 'Played ' + stats.played + ', won ' + stats.won + ', best run ' + stats.best + ' in a row';
+    open('setSheet');
+  });
+  function applyCb(){
+    document.body.classList.toggle('cb', !!settings.cb);
+    $('cbSwitch').setAttribute('aria-checked', settings.cb ? 'true' : 'false');
+    $('exCName').textContent = settings.cb ? 'Orange' : 'Green';
+    $('exPName').textContent = settings.cb ? 'Blue' : 'Yellow';
+    $('exPName2').textContent = settings.cb ? 'blue' : 'yellow';
+  }
+  function applyTheme(){
+    document.body.classList.toggle('dark', !!settings.dark);
+    $('darkSwitch').setAttribute('aria-checked', settings.dark ? 'true' : 'false');
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = settings.dark ? '#121213' : '#FFFFFF';
+  }
+  $('darkSwitch').addEventListener('click', function(){ settings.dark = !settings.dark; store.set('settings', settings); applyTheme(); });
+  function applyLevel(){
+    $('lvlEasy').setAttribute('aria-pressed', settings.level === 'easy' ? 'true' : 'false');
+    $('lvlNormal').setAttribute('aria-pressed', settings.level === 'easy' ? 'false' : 'true');
+  }
+  $('lvlEasy').addEventListener('click', function(){ settings.level = 'easy'; store.set('settings', settings); applyLevel(); });
+  $('lvlNormal').addEventListener('click', function(){ settings.level = 'normal'; store.set('settings', settings); applyLevel(); });
+  function applyHints(){ $('hintSwitch').setAttribute('aria-checked', settings.hints ? 'true' : 'false'); }
+  $('hintSwitch').addEventListener('click', function(){ settings.hints = !settings.hints; store.set('settings', settings); applyHints(); paintCurrent(); });
+  $('cbSwitch').addEventListener('click', function(){ settings.cb = !settings.cb; store.set('settings', settings); applyCb(); });
+  var resetArmed = false, resetTimer;
+  $('resetBtn').addEventListener('click', function(){
+    var b = $('resetBtn');
+    if (!resetArmed) {
+      resetArmed = true; b.textContent = 'Tap again to reset';
+      clearTimeout(resetTimer); resetTimer = setTimeout(function(){ resetArmed = false; b.textContent = 'Reset scores'; }, 4000);
+      return;
+    }
+    resetArmed = false; clearTimeout(resetTimer);
+    stats = {played:0, won:0, streak:0, best:0}; store.set('stats', stats);
+    b.textContent = 'Scores reset';
+    $('setStats').textContent = 'Played 0, won 0, best run 0 in a row';
+    setTimeout(function(){ b.textContent = 'Reset scores'; }, 2000);
+  });
+
+  miniTiles($('exC'), 'CRANE', ['c','a','a','a','a']);
+  miniTiles($('exP'), 'PLANT', ['a','p','a','a','a']);
+  miniTiles($('exA'), 'HOUSE', ['a','a','a','a','a']);
+  miniTiles($('exH'), 'C    ', ['hint','','','','']);
+  miniTiles($('exR'), ' L   ', ['','hint','','','']);
+
+  document.addEventListener('keydown', function(e){
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { if ($('endSheet').classList.contains('open')) closeEnd(); else if (anyOpen()) closeAll(); return; }
+    if (anyOpen()) return;
+    if (e.key === 'Enter') { e.preventDefault(); press('ENTER'); }
+    else if (e.key === 'Backspace') press('DEL');
+    else if (/^[a-zA-Z]$/.test(e.key)) press(e.key.toUpperCase());
+  });
+
+  // Fit tiles to the screen
+  function fit(){
+    var wrap = $('boardWrap'), h = wrap.clientHeight - 8, w = Math.min(window.innerWidth, 520) - 32;
+    var size = Math.floor(Math.min((h - 40) / 6, (w - 32) / 5, 72));
+    document.documentElement.style.setProperty('--tile', Math.max(32, size) + 'px');
+  }
+  window.addEventListener('resize', fit);
+
+  applyCb(); applyHints(); applyTheme(); applyLevel();
+  if (game && game.answer && game.status === 'playing' && game.guesses.length === 0 && bdayKey() && store.get(bdayKey(), 0) < BDAY.length) game = null;
+  if (!game || !game.answer) newGame(); else { renderAll(); if (game.status !== 'playing') showEnd(); }
+  fit();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    try { navigator.serviceWorker.register('sw.js').catch(function(){}); } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>

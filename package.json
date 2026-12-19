@@ -1,0 +1,12 @@
+{
+  "name": "five-letters",
+  "version": "1.4.0",
+  "private": true,
+  "description": "A large-print, unlimited five-letter word game for Mum.",
+  "scripts": {
+    "build": "python3 src/build.py"
+  },
+  "devDependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.0.0"
+  }
+}
