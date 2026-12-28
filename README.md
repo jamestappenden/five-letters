@@ -10,7 +10,7 @@ Play it at **https://jamestappenden.github.io/five-letters/**
 - Big, high-contrast tiles and keys in the Atkinson Hyperlegible typeface, designed for low vision
 - Dark mode and a colour-blind option (orange and blue)
 - Easy or Normal words
-- Letter hints and a Hint button for when you're stuck
+- Letter hints and a Hint button for when you're stuck (press and hold it for a brand-new letter)
 - Scores for games played, won and in a row
 - Works offline and installs to the home screen like an app
 
@@ -40,7 +40,7 @@ pip install -r requirements.txt
 python3 src/build.py
 ```
 
-Then add an entry to [CHANGELOG.md](CHANGELOG.md), commit, tag the release (for example `git tag v1.4.0`) and push with tags. GitHub Pages updates within a few minutes, and phones pick up the new version the next time the app opens with internet.
+Then add an entry to [CHANGELOG.md](CHANGELOG.md), commit, tag the release (for example `git tag v1.5.0`) and push with tags. GitHub Pages updates within a few minutes, and phones pick up the new version the next time the app opens with internet.
 
 ### Word lists
 

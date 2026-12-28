@@ -41,6 +41,8 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
 .bar .label{font-size:20px;font-weight:700;color:#333}
 .pill{height:52px;padding:0 min(13px,2.6vw);font-size:min(19px,4.7vw)!important;border:2px solid var(--ink);border-radius:26px;background:transparent;font-size:19px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .pill:disabled{opacity:.4;cursor:default}
+#hintBtn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#hintBtn.holding{background:var(--inv);color:var(--inv-fg);transition:background .6s,color .6s}
 .pill svg{width:22px;height:22px}
 .board-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 0}
 .board{display:grid;grid-template-rows:repeat(6,var(--tile));gap:8px}
@@ -169,6 +171,7 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
     <div class="ex"><div class="mini" id="exA"></div><p><b>Grey</b> means the letter isn't in the word.</p></div>
     <div class="ex"><div class="mini" id="exH"></div><p><b>Hints:</b> letters you've already got in the right spot show with a dashed outline in your next row. Type over them as normal. You can turn hints off in Settings.</p></div>
     <div class="ex"><div class="mini" id="exR"></div><p><b>Stuck?</b> Tap <b>Hint</b> and one of your <span id="exPName2">yellow</span> letters is placed in its right spot in your next row, with a dashed outline.</p></div>
+    <p><b>Really stuck?</b> Press and hold <b>Hint</b> to get a letter you haven't tried yet, in its right spot.</p>
     <p>Tap <b>New word</b> whenever you like. There's no limit on games.</p>
     <button class="big" id="helpGo" data-close>Let's play</button>
   </div>
@@ -318,12 +321,25 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
     }
     return spots;
   }
-  function giveHint(){
+  // Letters in the answer that she hasn't tried in any guess yet
+  function newLetterSpots(){
+    var g = greens(), rv = game.revealed || {}, tried = {};
+    game.guesses.forEach(function(w){ for (var i = 0; i < 5; i++) tried[w[i]] = true; });
+    Object.keys(rv).forEach(function(i){ tried[rv[i]] = true; });
+    var spots = [];
+    for (var i = 0; i < 5; i++) {
+      if (!tried[game.answer[i]] && !g[i] && !rv[i]) spots.push(i);
+    }
+    return spots;
+  }
+  function giveHint(kind){
     if (busy || game.status !== 'playing' || anyOpen()) return;
-    var spots = hintSpots();
+    var isNew = kind === 'new';
+    var spots = isNew ? newLetterSpots() : hintSpots();
     if (!spots.length) {
       var y = settings.cb ? 'blue' : 'yellow';
-      toast(game.guesses.length ? 'No ' + y + ' letters to place' : 'Make a guess first');
+      if (isNew) toast('No new letters left to give');
+      else toast(game.guesses.length ? 'No ' + y + ' letters to place' : 'Make a guess first');
       return;
     }
     var i = spots[Math.floor(Math.random() * spots.length)];
@@ -334,7 +350,7 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
     var t = tiles[game.guesses.length][i];
     if (!reduce && !current[i]) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
     var spot = ['first', 'second', 'third', 'fourth', 'fifth'][i];
-    toast(game.answer[i] + ' goes in the ' + spot + ' spot');
+    toast((isNew ? 'New letter: ' : '') + game.answer[i] + ' goes in the ' + spot + ' spot');
   }
   function keyStates(){
     var rank = {c:3,p:2,a:1}, best = {};
@@ -464,7 +480,26 @@ header h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.5px}
     else newGame();
   });
   $('newYes').addEventListener('click', function(){ closeAll(); newGame(); });
-  $('hintBtn').addEventListener('click', giveHint);
+  // Tap Hint: place a yellow letter. Press and hold Hint: place a letter not tried yet.
+  var hb = $('hintBtn'), holdTimer = null, held = false;
+  function fireHold(){
+    clearTimeout(holdTimer); holdTimer = null; held = true;
+    hb.classList.remove('holding');
+    try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
+    giveHint('new');
+  }
+  function cancelHold(){ clearTimeout(holdTimer); holdTimer = null; hb.classList.remove('holding'); }
+  hb.addEventListener('pointerdown', function(e){
+    if (hb.disabled || (e.button !== undefined && e.button > 0)) return;
+    held = false; hb.classList.add('holding');
+    holdTimer = setTimeout(fireHold, 600);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function(ev){ hb.addEventListener(ev, cancelHold); });
+  hb.addEventListener('contextmenu', function(e){ e.preventDefault(); if (!held && holdTimer) fireHold(); });
+  hb.addEventListener('click', function(){
+    if (held) { held = false; return; }
+    giveHint('yellow');
+  });
   $('helpBtn').addEventListener('click', function(){ open('helpSheet', 'helpGo'); });
   $('setBtn').addEventListener('click', function(){
     $('setStats').textContent = 'Played ' + stats.played + ', won ' + stats.won + ', best run ' + stats.best + ' in a row';

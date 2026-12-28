@@ -4,6 +4,13 @@ All notable changes to Five Letters are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-29
+
+### Added
+- Press and hold the Hint button to place a letter she hasn't tried in any guess yet, in its right spot. A tap still places a yellow letter.
+- The Hint button darkens while it's held and the phone gives a short buzz when the new letter appears.
+- How to play explains the press-and-hold hint.
+
 ## [1.4.0] - 2026-12-19
 
 ### Added
@@ -55,5 +62,6 @@ Not released on its own. These changes first went live with 1.4.0.
 - Scores: played, won and in a row.
 - Saves the current game and works offline once added to the home screen.
 
+[1.5.0]: https://github.com/jamestappenden/five-letters/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/jamestappenden/five-letters/compare/v1.2.0...v1.4.0
 [1.2.0]: https://github.com/jamestappenden/five-letters/releases/tag/v1.2.0

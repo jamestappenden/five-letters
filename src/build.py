@@ -14,7 +14,7 @@ import os
 
 from PIL import Image, ImageDraw
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
